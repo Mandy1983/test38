@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ei of IJ Oefenen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Comic Neue', cursive;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .card-shadow {
+            box-shadow: 8px 8px 0px 0px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+
+        .btn-game {
+            transition: all 0.1s;
+        }
+        .btn-game:active {
+            transform: scale(0.95);
+        }
+
+        .correct {
+            background-color: #86efac !important; /* Green */
+            border-color: #22c55e !important;
+            color: #064e3b !important;
+        }
+
+        .wrong {
+            background-color: #fca5a5 !important; /* Red */
+            border-color: #ef4444 !important;
+            color: #7f1d1d !important;
+        }
+
+        /* Shake animation for wrong answer */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Pop animation for correct answer */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-lg bg-white rounded-3xl border-4 border-sky-300 card-shadow overflow-hidden relative">
+        
+        <!-- Header -->
+        <div class="bg-sky-400 p-4 text-center border-b-4 border-sky-300">
+            <h1 class="text-3xl font-bold text-white drop-shadow-md">Ei of IJ?</h1>
+            <p class="text-sky-100 text-lg">Kies de juiste spelling!</p>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-8 flex flex-col items-center text-center space-y-6">
+            <div class="text-6xl animate-bounce">🚂 🍦</div>
+            <p class="text-xl text-slate-600">Weet jij wanneer je een korte <span class="font-bold text-sky-600">ei</span> of een lange <span class="font-bold text-sky-600">ij</span> schrijft?</p>
+            <button onclick="startGame()" class="w-full py-4 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-bold text-2xl rounded-2xl border-b-4 border-yellow-600 btn-game shadow-lg">
+                Start het Spel! ▶
+            </button>
+        </div>
+
+        <!-- Game Screen (Hidden by default) -->
+        <div id="game-screen" class="hidden p-6 flex-col items-center">
+            
+            <!-- Progress & Score -->
+            <div class="w-full flex justify-between items-center mb-6 text-xl font-bold text-slate-500">
+                <span>Vraag <span id="current-q">1</span>/<span id="total-q">10</span></span>
+                <span class="bg-sky-100 text-sky-600 px-3 py-1 rounded-full">Score: <span id="score">0</span></span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-3 bg-slate-200 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- The Question Word -->
+            <div class="flex flex-col items-center mb-8">
+                <div id="word-emoji" class="text-6xl mb-4">🐐</div>
+                <div class="text-5xl font-bold text-slate-800 tracking-wider bg-slate-100 px-8 py-4 rounded-xl border-2 border-slate-200">
+                    <span id="word-prefix">g</span><span class="text-sky-500">...</span><span id="word-suffix">t</span>
+                </div>
+            </div>
+
+            <!-- Answer Buttons -->
+            <div class="grid grid-cols-2 gap-4 w-full mb-6">
+                <button id="btn-ei" onclick="handleAnswer('ei')" class="py-6 bg-white border-4 border-slate-200 text-slate-700 font-bold text-4xl rounded-2xl hover:bg-sky-50 btn-game">
+                    ei
+                </button>
+                <button id="btn-ij" onclick="handleAnswer('ij')" class="py-6 bg-white border-4 border-slate-200 text-slate-700 font-bold text-4xl rounded-2xl hover:bg-sky-50 btn-game">
+                    ij
+                </button>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="feedback-area" class="h-16 flex items-center justify-center w-full mb-2">
+                <p id="feedback-text" class="text-xl font-bold hidden"></p>
+            </div>
+
+            <!-- Next Button -->
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full py-3 bg-sky-500 hover:bg-sky-400 text-white font-bold text-xl rounded-xl border-b-4 border-sky-700 btn-game">
+                Volgende ➔
+            </button>
+        </div>
+
+        <!-- End Screen (Hidden by default) -->
+        <div id="end-screen" class="hidden p-8 flex-col items-center text-center space-y-6">
+            <div id="final-emoji" class="text-6xl">🏆</div>
+            <h2 class="text-3xl font-bold text-slate-800">Goed gedaan!</h2>
+            <p class="text-xl text-slate-600">Je score is:</p>
+            <div class="text-5xl font-bold text-sky-600 bg-sky-50 px-6 py-3 rounded-xl border-2 border-sky-200">
+                <span id="final-score">0</span> / <span id="final-total">0</span>
+            </div>
+            <p id="feedback-message" class="text-lg text-slate-500 italic"></p>
+            <button onclick="startGame()" class="w-full py-4 bg-green-500 hover:bg-green-400 text-white font-bold text-2xl rounded-2xl border-b-4 border-green-700 btn-game shadow-lg">
+                Nog een keer! ↻
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Database of words
+        const wordList = [
+            { full: "trein", part1: "tr", part2: "n", answer: "ei", emoji: "🚂" },
+            { full: "ijs", part1: "", part2: "s", answer: "ij", emoji: "🍦" },
+            { full: "geit", part1: "g", part2: "t", answer: "ei", emoji: "🐐" },
+            { full: "tijd", part1: "t", part2: "d", answer: "ij", emoji: "⌚" },
+            { full: "kijken", part1: "k", part2: "ken", answer: "ij", emoji: "👀" },
+            { full: "klein", part1: "kl", part2: "n", answer: "ei", emoji: "🤏" },
+            { full: "rijden", part1: "r", part2: "den", answer: "ij", emoji: "🚗" },
+            { full: "dweilen", part1: "dw", part2: "len", answer: "ei", emoji: "🧹" },
+            { full: "blij", part1: "bl", part2: "", answer: "ij", emoji: "😄" },
+            { full: "mei", part1: "m", part2: "", answer: "ei", emoji: "📅" },
+            { full: "schrijven", part1: "schr", part2: "ven", answer: "ij", emoji: "✍️" },
+            { full: "eiland", part1: "", part2: "land", answer: "ei", emoji: "🏝️" },
+            { full: "prijs", part1: "pr", part2: "s", answer: "ij", emoji: "🏷️" },
+            { full: "zeil", part1: "z", part2: "l", answer: "ei", emoji: "⛵" },
+            { full: "rijk", part1: "r", part2: "k", answer: "ij", emoji: "💰" },
+            { full: "aardbei", part1: "aardb", part2: "", answer: "ei", emoji: "🍓" },
+            { full: "lijst", part1: "l", part2: "st", answer: "ij", emoji: "📋" },
+            { full: "paleis", part1: "pal", part2: "s", answer: "ei", emoji: "🏰" },
+            { full: "grijs", part1: "gr", part2: "s", answer: "ij", emoji: "🐘" },
+            { full: "ei", part1: "", part2: "", answer: "ei", emoji: "🥚" }
+        ];
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Shuffle function
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function startGame() {
+            // Select 10 random words
+            currentQuestions = shuffle([...wordList]).slice(0, 10);
+            currentIndex = 0;
+            score = 0;
+            
+            // UI Updates
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('flex');
+            
+            document.getElementById('total-q').innerText = currentQuestions.length;
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = currentQuestions[currentIndex];
+            answered = false;
+
+            // Update Text
+            document.getElementById('current-q').innerText = currentIndex + 1;
+            document.getElementById('score').innerText = score;
+            document.getElementById('word-emoji').innerText = q.emoji;
+            document.getElementById('word-prefix').innerText = q.part1;
+            document.getElementById('word-suffix').innerText = q.part2;
+
+            // Reset UI states
+            document.getElementById('feedback-text').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            
+            const btnEi = document.getElementById('btn-ei');
+            const btnIj = document.getElementById('btn-ij');
+            
+            // Clear styles
+            btnEi.className = "py-6 bg-white border-4 border-slate-200 text-slate-700 font-bold text-4xl rounded-2xl hover:bg-sky-50 btn-game cursor-pointer";
+            btnIj.className = "py-6 bg-white border-4 border-slate-200 text-slate-700 font-bold text-4xl rounded-2xl hover:bg-sky-50 btn-game cursor-pointer";
+            
+            btnEi.disabled = false;
+            btnIj.disabled = false;
+
+            // Update progress bar
+            const progress = (currentIndex / currentQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+        }
+
+        function handleAnswer(choice) {
+            if (answered) return;
+            answered = true;
+
+            const q = currentQuestions[currentIndex];
+            const btnEi = document.getElementById('btn-ei');
+            const btnIj = document.getElementById('btn-ij');
+            const feedbackText = document.getElementById('feedback-text');
+
+            // Determine buttons
+            const correctBtn = q.answer === 'ei' ? btnEi : btnIj;
+            const wrongBtn = q.answer === 'ei' ? btnIj : btnEi;
+            const selectedBtn = choice === 'ei' ? btnEi : btnIj;
+
+            if (choice === q.answer) {
+                // Correct
+                score++;
+                document.getElementById('score').innerText = score;
+                selectedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+                selectedBtn.classList.add('correct', 'animate-pop');
+                
+                feedbackText.innerText = "Goed zo! 🎉";
+                feedbackText.className = "text-xl font-bold text-green-600 block animate-pop";
+            } else {
+                // Wrong
+                selectedBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+                selectedBtn.classList.add('wrong', 'animate-shake');
+                
+                // Show correct one too so they learn
+                correctBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+                correctBtn.classList.add('correct');
+
+                feedbackText.innerText = `Helaas! Het is '${q.full}'.`;
+                feedbackText.className = "text-xl font-bold text-red-500 block";
+            }
+
+            // Disable buttons
+            btnEi.disabled = true;
+            btnIj.disabled = true;
+            btnEi.classList.remove('hover:bg-sky-50', 'cursor-pointer');
+            btnIj.classList.remove('hover:bg-sky-50', 'cursor-pointer');
+
+            // Show Next Button
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('flex');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('end-screen').classList.add('flex');
+
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = currentQuestions.length;
+
+            const msgElement = document.getElementById('feedback-message');
+            const emojiElement = document.getElementById('final-emoji');
+
+            // Feedback logic
+            const percentage = score / currentQuestions.length;
+            if (percentage === 1) {
+                msgElement.innerText = "Fantastisch! Je bent een spellingkampioen!";
+                emojiElement.innerText = "🏆🚀";
+            } else if (percentage >= 0.7) {
+                msgElement.innerText = "Heel goed gedaan!";
+                emojiElement.innerText = "😎✨";
+            } else if (percentage >= 0.5) {
+                msgElement.innerText = "Goed geprobeerd, blijf oefenen!";
+                emojiElement.innerText = "👍📚";
+            } else {
+                msgElement.innerText = "Nog even oefenen, dan lukt het zeker!";
+                emojiElement.innerText = "💪🐛";
+            }
+        }
+    </script>
+</body>
+</html>
